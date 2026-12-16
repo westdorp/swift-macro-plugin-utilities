@@ -145,6 +145,14 @@ class PairingTests(unittest.TestCase):
         self.job["steps"][0] = copy.deepcopy(type(self).workflow["jobs"]["test"]["steps"][0])
         self.job["steps"].insert(2, {"uses": "some/action@pin"})
         self.assertIn("unsupported step", self.errors())
+        self.job["steps"][2] = {
+            "name": "Cache SwiftPM build",
+            "uses": "actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830",
+            "with": {"path": ".build", "key": "swiftpm-key"},
+        }
+        self.assertEqual(self.errors(), "")
+        self.job["steps"][2]["with"]["restore-keys"] = "prefix-"
+        self.assertIn("unsupported step", self.errors())
 
     def test_macos_explicit_pin_does_not_replace_selection_action(self):
         self.job["env"] = {"DEVELOPER_DIR": "/Applications/Xcode_27.1.app/Contents/Developer"}

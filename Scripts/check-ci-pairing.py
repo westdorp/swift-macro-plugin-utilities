@@ -41,10 +41,24 @@ puts JSON.generate(Psych.safe_load(stream.to_yaml, aliases: true))
 CHECKOUT = {
     "name": "Checkout",
     "uses": "actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10",
+    "with": {"persist-credentials": False},
 }
 SELECT_XCODE = {"name": "Select the committed Xcode", "uses": "./.github/actions/select-xcode"}
+CACHE_ACTION = "actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830"
 WORKFLOW_KEYS = {"name", "on", "permissions", "concurrency", "jobs"}
 MACOS_JOB_KEYS = {"name", "runs-on", "steps", "needs", "timeout-minutes", "permissions"}
+
+
+def is_cache_step(step):
+    return (
+        step.keys() == {"name", "uses", "with"}
+        and isinstance(step["name"], str)
+        and step["uses"] == CACHE_ACTION
+        and isinstance(step["with"], dict)
+        and step["with"].keys() == {"path", "key"}
+        and isinstance(step["with"]["path"], str)
+        and isinstance(step["with"]["key"], str)
+    )
 
 
 def violations(workflows, profile):
@@ -135,7 +149,7 @@ def violations(workflows, profile):
         allowed_setup = [CHECKOUT, SELECT_XCODE] if macos_runner else [CHECKOUT]
         for index, step in enumerate(steps):
             gate_step = step.keys() == {"name", "run"} and isinstance(step["name"], str) and step["run"] == command
-            if step not in allowed_setup and not gate_step:
+            if step not in allowed_setup and not is_cache_step(step) and not gate_step:
                 found.append(f"{job_id}: unsupported step {index + 1}: {step!r}")
         commands = [step["run"] for step in steps if "run" in step]
         if commands != [command]:
