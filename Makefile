@@ -2,10 +2,14 @@ SWIFT ?= swift
 PYTHON ?= python3
 STRICT_TEST_FLAGS := --sanitize=thread -Xswiftc -strict-concurrency=complete
 
-.PHONY: ci-test test test-ci-pairing test-guardrails test-dependency-owners test-strict test-example build
+.PHONY: ci-test ci-test-example ci-test-root test test-ci-pairing test-guardrails test-dependency-owners test-strict test-example build
 
 ci-test:
 	$(MAKE) test
+
+ci-test-root: test-ci-pairing test-guardrails test-dependency-owners test-strict
+
+ci-test-example: test-example
 
 test: test-ci-pairing test-guardrails test-dependency-owners test-strict test-example
 
